@@ -32,7 +32,7 @@ video{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-event
 <button id="go">📷 Encender la cámara</button>
 <button id="skip" class="soft" hidden>Me atasco: saltar este paso</button>
 <div id="info">La imagen de la cámara se queda en este aparato: ni se guarda ni se envía.</div>
-<footer>Versión 1 · Mascota: «Cloud Character» de <a href="https://rive.app/@AnggaMotion/">AnggaMotion</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY</a>, recortada · Sol: Fluent Emoji © Microsoft, licencia MIT.</footer>
+<footer>Versión 2 · Mascota: «Cloud Character» de <a href="https://rive.app/@AnggaMotion/">AnggaMotion</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY</a>, recortada · Sol: Fluent Emoji © Microsoft, licencia MIT.</footer>
 <video id="cam" playsinline muted autoplay></video>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@rive-app/canvas-single@2.51.0/rive.js"></script>
@@ -96,12 +96,12 @@ function say(id){
 
 /* ---- Los pasos del juego ---- */
 const ORDER=['seed','plant','grow','sun','bloom','done'];
-let step='idle',since=0,x0=.5,top=.84,leaves=0,armed=false,at={};
+let step='idle',since=0,x0=.5,punta=.84,leaves=0,armed=false,at={};
 const SUNS=[[.22,.2],[.78,.3]];
 function enter(s,now){
   step=s;since=0;armed=false;at[s]=now;
-  if(s==='grow')top=.84;
-  if(s==='sun'){top=Math.min(top,.36);leaves=0}
+  if(s==='grow')punta=.84;
+  if(s==='sun'){punta=Math.min(punta,.36);leaves=0}
   if(s==='bloom'){leaves=2;armed=false}
   if(s==='done'){pose=POSE.joy;$('#skip').hidden=true}
   else pose=s==='bloom'?POSE.wow:POSE.proud;
@@ -114,13 +114,13 @@ function update(hand,now){
   const fist=!!hand&&hand.fingers<=1,open=!!hand&&hand.fingers>=3;
   if(step==='seed'){if(held(fist,700))enter('plant',now)}
   else if(step==='plant'){if(held(fist&&hand.y>.7,500)){x0=Math.min(.75,Math.max(.25,hand.x));enter('grow',now)}}
-  else if(step==='grow'){if(hand&&hand.y<top)top=Math.max(.3,Math.max(hand.y,top-.012));if(top<=.36)enter('sun',now)}
+  else if(step==='grow'){if(hand&&hand.y<punta)punta=Math.max(.3,Math.max(hand.y,punta-.012));if(punta<=.36)enter('sun',now)}
   else if(step==='sun'){
     const s=SUNS[leaves];
     if(held(now-at.sun>1200&&open&&dist(s[0],s[1])<.16,500)){since=0;if(++leaves===2)enter('bloom',now);else say('sun2')}
   }
   else if(step==='bloom'){
-    if(fist&&dist(x0,top)<.3)armed=true;
+    if(fist&&dist(x0,punta)<.3)armed=true;
     else if(armed&&open)enter('done',now);
   }
 }
@@ -145,7 +145,7 @@ function render(hand,points,now){
   ctx.fillStyle='rgba(138,90,51,.82)';ctx.fillRect(0,H*.86,W,H*.14);
   const i=ORDER.indexOf(step),t=now/1000;
   if(i>=2){
-    const bx=x0*W,by=H*.87,ty=top*H,sway=Math.sin(t*1.6)*10;
+    const bx=x0*W,by=H*.87,ty=punta*H,sway=Math.sin(t*1.6)*10;
     const mid=[bx-30,(by+ty)/2];
     const at=u=>[(1-u)*(1-u)*bx+2*(1-u)*u*mid[0]+u*u*(bx+sway),(1-u)*(1-u)*by+2*(1-u)*u*mid[1]+u*u*ty];
     ctx.lineCap='round';
@@ -210,13 +210,14 @@ async function start(){
     $('#info').textContent='Aviso para José: '+stage+' · '+String(e&&e.message||e).slice(0,140);
   }
 }
+addEventListener('error',e=>{$('#info').textContent='Aviso para José: '+String(e.message).slice(0,140)});
 $('#go').onclick=()=>{
-  if(step==='done'){leaves=0;top=.84;$('#go').hidden=true;$('#skip').hidden=false;enter('seed',performance.now());return}
+  if(step==='done'){leaves=0;punta=.84;$('#go').hidden=true;$('#skip').hidden=false;enter('seed',performance.now());return}
   start();
 };
 $('#skip').onclick=()=>{
   const now=performance.now(),next=ORDER[ORDER.indexOf(step)+1];if(!next)return;
-  if(step==='grow')top=.36;
+  if(step==='grow')punta=.36;
   if(step==='sun')leaves=2;
   enter(next,now);
 };
