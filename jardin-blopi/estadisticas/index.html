@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>El jardín de Blopi · números</title>
+<style>body{font:17px system-ui,sans-serif;margin:0 auto;max-width:480px;padding:16px;background:#e9f6ff;color:#1c2440}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin-bottom:18px}td{padding:8px 12px;border-bottom:1px solid #dde6f0}td:last-child{text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}h2{font-size:18px}p{font-size:14px}</style></head>
+<body>
+<h1>El jardín de Blopi</h1>
+<p>Abrir esta página hace que este aparato deje de contar, para que tus pruebas no sumen. Recarga para actualizar.</p>
+<div id="t"></div>
+<script>
+try{localStorage.setItem('blopi_yo','1')}catch(e){}
+const G=[
+ ['El recorrido',[['aperturas','Aperturas'],['personas','Personas distintas (aparatos)'],['empiezan','Entran al jardín'],['acaban','Llegan al diploma'],['skool','Pulsan «Entra en ColmenIA»'],['camara','Pulsan encender la cámara']]],
+ ['Juegos: empezados / terminados',[['mia','Mi planta'],['partes','¿Quién soy?'],['tiempo','La máquina del tiempo'],['vida','El detector de vida'],['cocina','La cocina de la hoja'],['clase','La clase loca'],['manos','Tus manos']]],
+ ['De dónde llegan',[['c_inv','Invitación personal'],['c_sk','Skool'],['c_wa','WhatsApp'],['c_tg','Telegram'],['c_fb','Facebook'],['c_ig','Instagram'],['c_ln','LinkedIn'],['c_tt','TikTok'],['c_directo','Sin marca']]]
+];
+const lee=k=>fetch('https://abacus.jasoncameron.dev/get/foniafonia-juegos/blopi_'+k).then(r=>r.status===404?0:r.json().then(j=>j.value)).catch(()=>'–');
+(async()=>{const t=document.getElementById('t');
+ for(const [titulo,filas] of G){
+  const h=document.createElement('h2');h.textContent=titulo;const tb=document.createElement('table');t.append(h,tb);
+  for(const [k,n] of filas){const tr=tb.insertRow();tr.insertCell().textContent=n;const c=tr.insertCell();c.textContent='…';
+   (titulo.startsWith('Juegos')?Promise.all([lee('j_'+k),lee('fin_'+k)]).then(v=>v.join(' / ')):lee(k)).then(v=>c.textContent=v);}
+ }
+})();
+</script>
+</body></html>
