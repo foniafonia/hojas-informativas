@@ -91,6 +91,8 @@ a.join{display:inline-block;margin:6px 0;padding:10px 16px;border:3px solid var(
 #blopi>canvas{background:none;border:0;border-radius:0;transform:scale(1.25);transform-origin:50% 100%}
 #blopi.talk>canvas{animation:bob .28s infinite alternate}
 @keyframes bob{to{transform:scale(1.27,1.235)}}
+.pulse{animation:latido 1.4s ease-in-out infinite}
+@keyframes latido{50%{transform:scale(1.04);box-shadow:0 0 0 6px #ffd34d88}}
 .hands{position:relative}
 .hands>canvas{aspect-ratio:3/4}
 .hands>video{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
@@ -547,6 +549,8 @@ const ISLES=[
  ['clase','La clase loca de Blopi','candy',()=>{n=0;round()}],
  ['manos','Tus manos','hand',hands]
 ];
+/* Enlace para el cole: ?sincamara quita el juego de las manos. */
+if(typeof location!=='undefined'&&/[?&]sincamara\b/.test(location.search))ISLES.splice(ISLES.findIndex(i=>i[0]==='manos'),1);
 let manos=null;
 function hands(){
   page();stage.hidden=true;
@@ -572,7 +576,7 @@ function hub(){
   const all=ISLES.every(i=>i[0]==='manos'||done.has(i[0]));
   face(all?'joy':'proud');
   say(all?'¡Has llenado mi jardín de estrellas, '+name+'!':done.size?'¿A cuál vamos ahora?':'Elige por dónde empezamos, '+name+'.');
-  if(all)panel.appendChild(btn('🎓 Último reto y diploma','big',exam));
+  if(all)panel.appendChild(btn('🎓 Último reto y diploma','big pulse',exam));
   const g=box('isles');
   ISLES.forEach(([id,label,k,go])=>g.appendChild(btn(pic(k)+label,'isle'+(done.has(id)?' done':''),()=>{leave();pop();mide('j_'+id);go()})));
 }
