@@ -1844,18 +1844,19 @@ window.__snake = { filas: filasPartida, hud: hud, muestraInicio: muestraInicio, 
   simple.appendChild(crea('h2', '', '2 · ¿Cómo de difícil?'));
   simple.appendChild(cFacil);
 
-  /* se aprovecha lo que ya hay: se mueve, no se copia */
+  /* se aprovecha lo que ya hay: se mueve, no se copia. Las referencias se cogen ANTES de mover:
+     getElementById no encuentra lo que está fuera del documento. */
+  var conoce = $('prCConoce'), ocultar = [$('prObjs'), $('prRegla').parentNode, $('prCLetra'), $('prCSil'), $('prLetras')];
   var resumen = $('prResumen'), jugar = $('prJugar'), enlace = $('prEnlace'), acciones = jugar.parentNode, volver = $('prVolver').parentNode, titulo = card.querySelector('h1');
   var resto = []; for (var i = 0; i < card.children.length; i++) { var h = card.children[i]; if (h !== titulo && h !== resumen && h !== acciones && h !== enlace && h !== volver) resto.push(h); }
   resto.forEach(function (h) { cMas.appendChild(h); });
-  cConoce.appendChild($('prCConoce'));
-  [$('prObjs'), $('prRegla').parentNode, $('prCLetra'), $('prCSil')].forEach(function (e) { if (e) e.classList.add('ps-oculto'); });
+  cConoce.appendChild(conoce);
+  ocultar.forEach(function (e) { if (e) e.classList.add('ps-oculto'); });
   var cabeceras = cMas.querySelectorAll('h2');
   if (cabeceras[0]) cabeceras[0].classList.add('ps-oculto');
   if (cabeceras[1]) cabeceras[1].textContent = 'Ritmo y ayudas';
   if (cabeceras[2]) cabeceras[2].textContent = 'Mis palabras (opcional)';
-  var bl = $('prLetras'); if (bl && cMas.contains(bl)) bl.classList.add('ps-oculto');
-  $('prCrear').textContent = '🔗 Enviar a casa';
+  acciones.querySelector('#prCrear').textContent = '🔗 Enviar a casa';
   jugar.textContent = '▶ Jugar';
 
   [simple, resumen, acciones, enlace, bMas, cMas, volver].forEach(function (e) { card.appendChild(e); });
