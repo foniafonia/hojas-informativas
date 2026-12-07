@@ -257,7 +257,7 @@ html,body{margin:0;height:100%;background:var(--noche);color:var(--crema);font-f
         <label class="op"><input type="checkbox" id="prSolo"> <span><b>Jugar solo con mis palabras</b> (las del paso 3)</span></label>
         <label class="op"><input type="checkbox" id="prAudio"> <span><b>🎧 A oído:</b> la serpiente busca audios, no palabras escritas</span></label>
         <p class="nota" id="prAudioNota" style="text-align:left;margin:2px 0 0"></p>
-        <div class="fila2" id="prOidoAj" style="display:none"><div class="campo"><label for="prPausa">Pausa entre audios</label><select id="prPausa"><option value="700">Normal</option><option value="2000">Larga</option><option value="4000">Muy larga</option></select></div><div class="campo"><label for="prVol">Volumen de la voz</label><select id="prVol"><option value="1">Normal</option><option value="1.6">Alto</option><option value="2.2">Más alto</option></select></div></div>
+        <div class="fila2" id="prOidoAj" style="display:none"><div class="campo"><label for="prPausa">Pausa entre audios</label><select id="prPausa"><option value="1800">Normal</option><option value="3500">Larga</option><option value="6000">Muy larga</option></select></div><div class="campo"><label for="prVol">Volumen de la voz</label><select id="prVol"><option value="1">Normal</option><option value="1.6">Alto</option><option value="2.2">Más alto</option></select></div></div>
       </div>
       <h2>3 · Palabras de tu paciente (opcional)</h2>
       <textarea id="prPropias" placeholder="Escribe las tuyas separadas por comas: rueda, ratón, arroz…" aria-label="Palabras propias"></textarea>
@@ -745,7 +745,7 @@ function cuenta(e) {
 var VOCES = {}, fuenteVoz = null, finVoz = null, vozN = 0;
 /* ajustes del modo oído (pedido por una logopeda, 28/10): pausa entre audios y volumen de la voz; se guardan solo en este aparato */
 var OIDO_AJ = window.OIDO_AJ = (function () { var o = {}; try { o = JSON.parse(localStorage.getItem('prueba-snake-oido') || '{}') || {}; } catch (e) { }
-  return { pausa: [700, 2000, 4000].indexOf(o.pausa) >= 0 ? o.pausa : 700, vol: [1, 1.6, 2.2].indexOf(o.vol) >= 0 ? o.vol : 1 }; })();
+  return { pausa: [1800, 3500, 6000].indexOf(o.pausa) >= 0 ? o.pausa : 1800, vol: [1, 1.6, 2.2].indexOf(o.vol) >= 0 ? o.vol : 1 }; })();
 function guardaOidoAj() { try { localStorage.setItem('prueba-snake-oido', JSON.stringify(OIDO_AJ)); } catch (e) { } }
 window.guardaOidoAj = guardaOidoAj;
 function sueltaVoz() { var f = finVoz; finVoz = null; if (f) { try { f(); } catch (e) { } } }
@@ -833,7 +833,7 @@ function turnoOido() {
   var ahora = Date.now(), c = fichaCercana(), k, t, nueva = null;
   if (ahora - ultSuena < OIDO_AJ.pausa) return;
   /* la cabeza se acerca a una ficha: suena otra vez, para decidir (solo si ya pasó un rato desde que sonó) */
-  if (c.t && c.d <= 2 && ahora - (c.t.oido || 0) > 3500) { suenaFicha(c.t); return; }
+  if (c.t && c.d <= 2 && ahora - (c.t.oido || 0) > 5000) { suenaFicha(c.t); return; }
   /* cada ficha nueva suena una vez, de una en una; después se queda en silencio hasta que la cabeza se acerque o se pulse 🎧 */
   for (k = 0; k < S.tokens.length; k++) { t = S.tokens[k]; if (!t.oido && (!nueva || t.nace < nueva.nace)) nueva = t; }
   if (nueva) suenaFicha(nueva);
@@ -962,7 +962,7 @@ function letrasInicia() {
   var n = ++LET.seq;
   if (!sonido) { sonido = true; $('bSonido').textContent = '🔊'; }
   letrasCuenta();
-  setTimeout(function () { if (n === LET.seq) letrasPide(); }, 900);
+  setTimeout(function () { if (n === LET.seq) letrasPide(); }, 1500);
 }
 function decideLetra(t, idx) {
   var ms = Date.now() - t.t0, l = t.p.w, pide = S.letra, n = ++LET.seq;
@@ -980,15 +980,15 @@ function decideLetra(t, idx) {
     aviso('✔ Muy bien', 'ok');
     if (LET.voz === 'yo') { sfxOk(); return; }
     /* suena otra vez el sonido comido y, pasado un momento, el nuevo; sin depender de que el audio avise de que acabó */
-    var sigue = false, nuevo = function () { if (sigue || n !== LET.seq) return; sigue = true; setTimeout(function () { if (n === LET.seq) letrasPide(); }, 700); };
-    suenaLetra(l, nuevo); setTimeout(nuevo, 2200);
+    var sigue = false, nuevo = function () { if (sigue || n !== LET.seq) return; sigue = true; setTimeout(function () { if (n === LET.seq) letrasPide(); }, 2200); };
+    suenaLetra(l, nuevo); setTimeout(nuevo, 3500);
   } else {
     S.racha = 0; S.seguidosMal++;
     S.errores.push({ w: l, por: 'comió la «' + l + '» cuando se pedía la «' + pide + '»', conf: pide + '/' + l, ms: ms, por_cual: pide }); S.dec.push(0);
     /* error en calma: sin sonido de fallo, sin sacudida, la serpiente no se acorta; se repite el sonido pedido */
     rellena(); hud();
     aviso('Esa era la «' + l + '». Escucha otra vez', 'info');
-    setTimeout(function () { if (n === LET.seq) letrasPide(); }, 700);
+    setTimeout(function () { if (n === LET.seq) letrasPide(); }, 2200);
   }
 }
 /* el informe: palabras -> letras y las confusiones con dos puntos («p/b: 3»; se pedía la p y comió la b) */
