@@ -185,6 +185,18 @@ html,body{margin:0;height:100%;background:var(--noche);color:var(--crema);font-f
 .lgraba{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .lgraba select{font:inherit;font-size:18px;padding:6px;border-radius:10px;border:2px solid #cfd8d2}
 #bVer{font-size:15px}
+.ps-oculto{display:none!important}
+.ps-fila{display:grid;gap:8px;margin:0 0 10px}
+.ps-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ps-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ps-b{font-family:var(--titulo);font-size:16px;font-weight:600;line-height:1.2;min-height:48px;padding:8px 6px;border-radius:14px;border:2px solid #cfd8d2;background:#fff;color:#10231A;cursor:pointer}
+.ps-b.on{background:var(--oro);border-color:var(--oro2)}
+.ps-b small{display:block;font-family:var(--letra);font-weight:400;font-size:12px;margin-top:2px}
+.ps-letras{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.ps-letras .ps-b{min-width:46px;min-height:46px;padding:6px 10px;font-size:19px}
+.ps-nota{text-align:left;margin:0 0 4px}
+.ps-abre{margin-top:10px}
+.ps-mas{border-top:2px solid #cfd8d2;margin-top:12px;padding-top:4px}
 </style>
 </head>
 <body>
@@ -1786,6 +1798,98 @@ window.__snake = { filas: filasPartida, hud: hud, muestraInicio: muestraInicio, 
     function mira() { var on = !!cruz && cruz.className === 'on'; if (on && !puesta) hit('snake_c_' + canal + '_partidas'); puesta = on; }
     if (cruz && window.MutationObserver) new MutationObserver(mira).observe(cruz, { attributes: true, attributeFilter: ['class'] });
   } catch (e) { }
+})();
+</script>
+<script>
+/* «Preparar una partida» en tres toques (7/12/2026). No cambia la lógica: pone botones grandes
+   encima de los controles de siempre y les da el valor; lo demás queda en «Más ajustes».
+   El estado se lee de esos controles, así que Jugar y el enlace a la familia siguen igual. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var velo = $('vPrepara'); if (!velo) return;
+  var card = velo.querySelector('.prep'); if (!card || !$('prRegla') || !$('prResumen')) return;
+
+  var GRUPOS = [
+    ['🔤', 'Sonidos y letras', [['letras', 'Letras sueltas'], ['empieza', 'Empieza por'], ['contiene', 'Lleva dentro'], ['termina', 'Termina en']]],
+    ['🧩', 'Sílabas', [['larga', 'Palabras largas'], ['silabas', 'Contar sílabas'], ['trabada', 'Trabadas (pla, bra)'], ['directas', 'Solo directas (ma, pe)']]],
+    ['👀', 'No confundir', [['parecida', 'Palabras parecidas'], ['espejo', 'b / d y p / q'], ['real', '¿Existe o no?'], ['ortografia', 'Bien escrita']]],
+    ['📖', 'Leer sin más', [['todas', 'Todas las palabras'], ['conocidas', 'Solo letras que sabe']]]
+  ];
+  var FACIL = [['Tranquilo', 'despacio · 5', '1', 'lenta', '5'], ['Normal', 'se ajusta · 10', 'auto', '', '10'], ['Reto', 'rápido · 15', '4', '', '15']];
+  var grupoVisto = null;
+
+  function crea(etq, clase, texto) { var e = document.createElement(etq); if (clase) e.className = clase; if (texto != null) e.textContent = texto; if (etq === 'button') e.type = 'button'; return e; }
+  function actual() { var r = $('prRegla').value; return r === 'todas' && $('prDirectas').checked ? 'directas' : r; }
+  function grupoDe(op) { for (var i = 0; i < GRUPOS.length; i++) for (var j = 0; j < GRUPOS[i][2].length; j++) if (GRUPOS[i][2][j][0] === op) return i; return 0; }
+  function aplicar() { $('prRegla').onchange(); }
+  function elige(op) {
+    if (op === 'letras') { $('prLetras').click(); return; }
+    var directas = op === 'directas';
+    $('prRegla').value = directas ? 'todas' : op;
+    $('prDirectas').disabled = false; $('prDirectas').checked = directas;
+    aplicar();
+  }
+  function boton(texto, activo, alPulsar, nota) {
+    var b = crea('button', 'ps-b' + (activo ? ' on' : ''), texto);
+    b.setAttribute('aria-pressed', activo ? 'true' : 'false'); b.onclick = alPulsar;
+    if (nota) b.appendChild(crea('small', '', nota));
+    return b;
+  }
+
+  var simple = crea('div', 'ps');
+  var cGrupos = crea('div', 'ps-fila ps-2'), cOps = crea('div', 'ps-fila ps-2'), cExtra = crea('div', 'ps-extra'), cNota = crea('p', 'nota ps-nota'), cFacil = crea('div', 'ps-fila ps-3');
+  var cConoce = crea('div'), cMas = crea('div', 'ps-mas'), bMas = crea('button', 'btn s ancho ps-abre', '⚙️ Más ajustes ▾');
+  simple.appendChild(crea('h2', '', '1 · ¿Qué trabajamos?'));
+  [cGrupos, cOps, cExtra, cConoce, cNota].forEach(function (e) { simple.appendChild(e); });
+  simple.appendChild(crea('h2', '', '2 · ¿Cómo de difícil?'));
+  simple.appendChild(cFacil);
+
+  /* se aprovecha lo que ya hay: se mueve, no se copia */
+  var resumen = $('prResumen'), jugar = $('prJugar'), enlace = $('prEnlace'), acciones = jugar.parentNode, volver = $('prVolver').parentNode, titulo = card.querySelector('h1');
+  var resto = []; for (var i = 0; i < card.children.length; i++) { var h = card.children[i]; if (h !== titulo && h !== resumen && h !== acciones && h !== enlace && h !== volver) resto.push(h); }
+  resto.forEach(function (h) { cMas.appendChild(h); });
+  cConoce.appendChild($('prCConoce'));
+  [$('prObjs'), $('prRegla').parentNode, $('prCLetra'), $('prCSil')].forEach(function (e) { if (e) e.classList.add('ps-oculto'); });
+  var cabeceras = cMas.querySelectorAll('h2');
+  if (cabeceras[0]) cabeceras[0].classList.add('ps-oculto');
+  if (cabeceras[1]) cabeceras[1].textContent = 'Ritmo y ayudas';
+  if (cabeceras[2]) cabeceras[2].textContent = 'Mis palabras (opcional)';
+  var bl = $('prLetras'); if (bl && cMas.contains(bl)) bl.classList.add('ps-oculto');
+  $('prCrear').textContent = '🔗 Enviar a casa';
+  jugar.textContent = '▶ Jugar';
+
+  [simple, resumen, acciones, enlace, bMas, cMas, volver].forEach(function (e) { card.appendChild(e); });
+  cMas.style.display = 'none'; bMas.setAttribute('aria-expanded', 'false');
+  bMas.onclick = function () { var ab = cMas.style.display === 'none'; cMas.style.display = ab ? '' : 'none'; bMas.setAttribute('aria-expanded', ab ? 'true' : 'false'); bMas.textContent = ab ? '⚙️ Menos ajustes ▴' : '⚙️ Más ajustes ▾'; };
+
+  function pinta() {
+    var op = actual(), g = grupoVisto === null ? grupoDe(op) : grupoVisto;
+    cGrupos.textContent = ''; cOps.textContent = ''; cExtra.textContent = ''; cFacil.textContent = '';
+    GRUPOS.forEach(function (gr, i) {
+      cGrupos.appendChild(boton(gr[0] + ' ' + gr[1], i === g, function () {
+        grupoVisto = i;
+        var primera = gr[2][0][0] === 'letras' ? gr[2][1][0] : gr[2][0][0];
+        if (grupoDe(actual()) !== i) elige(primera); else pinta();
+      }));
+    });
+    GRUPOS[g][2].forEach(function (o) { cOps.appendChild(boton(o[1], o[0] === op, function () { elige(o[0]); })); });
+    if (op === 'empieza' || op === 'contiene' || op === 'termina') {
+      cExtra.className = 'ps-extra ps-letras';
+      Array.prototype.forEach.call($('prLetra').options, function (x) { cExtra.appendChild(boton(x.value, x.value === $('prLetra').value, function () { $('prLetra').value = x.value; aplicar(); })); });
+    } else if (op === 'silabas') {
+      cExtra.className = 'ps-extra ps-letras';
+      Array.prototype.forEach.call($('prSil').options, function (x) { cExtra.appendChild(boton(x.textContent + (x.value === '1' ? ' sílaba' : ' sílabas'), x.value === $('prSil').value, function () { $('prSil').value = x.value; aplicar(); })); });
+    } else cExtra.className = 'ps-extra';
+    cNota.textContent = g === 2 ? 'Estas reglas están en pruebas, sin revisión clínica.' : '';
+    FACIL.forEach(function (f) {
+      var on = $('prNivel').value === f[2] && $('prVel').value === f[3] && $('prMeta').value === f[4];
+      cFacil.appendChild(boton(f[0], on, function () { $('prNivel').value = f[2]; $('prVel').value = f[3]; $('prMeta').value = f[4]; aplicar(); }, f[1]));
+    });
+  }
+  /* la lógica de siempre reescribe el resumen cada vez que algo cambia: ahí repintamos */
+  new MutationObserver(pinta).observe(resumen, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(function () { if (!velo.classList.contains('on')) grupoVisto = null; }).observe(velo, { attributes: true, attributeFilter: ['class'] });
+  pinta();
 })();
 </script>
 </body>
